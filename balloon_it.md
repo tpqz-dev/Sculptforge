@@ -1,15 +1,15 @@
 # Balloon It — short user manual
 
-**What it does.** Balloon It inflates the masked area of the active Part, then clears the mask. It is the Balloon part of *Blob it*, on its own: no extraction, no remesh, no new Part. The deformation is the built-in **Balloon** (Deform), applied only where you painted.
+**What it does.** Balloon It inflates the masked area of the active Part — or pulls it in when **Invert values** is ticked — then clears the mask. It is the Balloon part of *Blob it*, on its own: no extraction, no remesh, no new Part. The deformation is the built-in **Balloon** (Deform), applied only where you painted.
 
 **Prerequisites.** SculptForge 0.13.8+ with **Enable Python scripts** on (Preferences > Scripts). The script lives in your Scripts folder (`E:\localsculpt\Scripts\balloon_it.py`); it is listed under **File > Script**.
 
 ## Basic workflow
 
 1. Select the Part you want to reshape (it becomes the active Part).
-2. Switch to the **Mask** brush and paint the area to inflate (Ctrl+click to invert the mask).
+2. Switch to the **Mask** brush and paint the area you want to leave alone — **Invert the mask** is ticked by default, so the balloon works on everything else. Untick it if you would rather paint the area to move.
 3. Open the **Balloon It** panel (My Panel) or press **Balloon !** on the top shelf.
-4. Set the amount, or press one of the preset buttons, and the masked area moves.
+4. Set the amount, or press one of the preset buttons, and the area moves — out, or in with **Invert values**.
 
 The script prints what it did in the console, with the mask count and the Part name.
 
@@ -18,20 +18,27 @@ The script prints what it did in the console, with the mask count and the Part n
 | Control | Meaning |
 |---|---|
 | Balloon amount (0 to 100) | Value sent to the Balloon deformation: 0 does nothing, 100 fills the masked area out the most. The default is 80. |
-| Invert the mask before ballooning | Tick it to balloon everything that is *not* painted: the mask is inverted right before the deformation. Off by default. |
+| Invert the mask before ballooning | Tick it to balloon everything that is *not* painted: the mask is inverted right before the deformation. **On by default.** |
+| Invert values (deflate instead of inflate) | Tick it to send the amount with the opposite sign: the same 0…100 range then pulls the surface in instead of pushing it out. Off by default. |
 | Balloon ! | Applies the slider's amount to the masked area, then clears the mask. |
 | Preset buttons 0 … 100 | Eleven buttons in steps of 10. Each applies its own value as it is — pressing the same button twice applies it twice. **0** changes nothing and keeps the mask. |
 
 ## Amount
 
 - **100** fills the masked area out the most, **20** barely nudges it, **0** does nothing at all (the mask stays, so nothing is lost).
-- The Balloon deformation only inflates: there is no negative value. To let air out, inflate and then use **Deform > Smooth**, or mask the other side and inflate it.
+- With **Invert values** ticked, the same scale works the other way: **100** pulls the masked area in the most. The slider stays positive; the sign is flipped for you.
 - The value is clamped to 0…100; decimals are rounded to the nearest integer.
 - Each press (button, preset or **Balloon !**) is **one undo step** (Ctrl+Z).
 
 ## Invert mask
 
-Tick **Invert the mask before ballooning** when you want to work around the painted area instead of on it: you paint the part to keep, and the balloon grows the rest. The inversion happens only if a mask exists; the checkbox is read at the moment you press, so leaving it ticked affects every following press.
+Tick **Invert the mask before ballooning** when you want to work around the painted area instead of on it: you paint the part to keep, and the balloon grows the rest. The inversion happens only if a mask exists; the checkbox is read at the moment you press, so leaving it ticked affects every following press. It is **ticked by default**, which is the usual case: you paint the area to protect and the balloon works on the rest.
+
+## Invert values
+
+Tick **Invert values (deflate instead of inflate)** to swap the direction of the deformation. The amount is then sent negative, so **Balloon !** and every preset pull the masked area towards the inside — useful to hollow a shape, to sink a detail, or to correct a balloon that went too far without starting over. The box is read at the moment you press, so you can flip it between two presses; it is off by default.
+
+Combined with **Invert the mask**, both flips add up: the mask is inverted first, then the inverted amount deflates the unpainted area.
 
 ## Notes
 
@@ -47,4 +54,7 @@ Tick **Invert the mask before ballooning** when you want to work around the pain
 - *“inverting the mask emptied it”* — the mask covers the whole Part, so there is nothing left once inverted; unpaint a little, or untick the box.
 - *“deform_balloon skipped: … nothing moved (is everything masked?)”* — the mask covers the whole Part, so the Balloon has no free geometry to move. Leave the outline or an opening unmasked, or use **Mask > Invert** and reshape the rest.
 - *“the scene is empty”* — no Part in the scene; create one first (or select one).
+- The surface sinks instead of growing? **Invert values** is still ticked — untick it, or keep it on purpose.
+- The surface grew when you wanted a hollow? Tick **Invert values**, then press again.
+- **Invert values** only flips the balloon: the mask handling is unchanged (it is still cleared after a successful press).
 - Nothing visible after a small value? **20** on a dense, high-resolution Part is subtle: go up to **60** or **80**, or use **Deform > Smooth** afterwards to even out the border.

@@ -11,7 +11,8 @@ import sculptforge as sf
 
 BALLOON = 80
 CLEAR_MASK = True
-INVERT_MASK = False
+INVERT_MASK = True
+INVERT_VALUE = False
 
 PREFIX = "balloon_it"
 TITLE = "Balloon It"
@@ -42,14 +43,17 @@ def _try(command, **params):
         return False
 
 
-def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK):
+def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK,
+            invert_value=INVERT_VALUE):
     """Balloon the masked area of the active Part, then clear the mask.
 
     A mask is required: the Part must carry a painted mask (Mask brush), and
     the Balloon deformation is applied to that masked area. With invert_mask
     the mask is inverted first, so the balloon works on everything that was
     left unpainted. The amount runs from 0 (nothing) to 100 (full inflate);
-    0 changes nothing and leaves the mask in place. Each call is one undo step.
+    0 changes nothing and leaves the mask in place. With invert_value the
+    amount is sent with the opposite sign, so the same 0…100 range deflates
+    instead of inflates. Each call is one undo step.
 
     Returns True when the Balloon was applied, False otherwise.
     """
@@ -72,6 +76,8 @@ def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK):
               % (TITLE, part["name"]))
         return False
 
+    signed = -value if invert_value else value
+
     if invert_mask:
         if not _try("mask_invert"):
             print("  The balloon is left out; \"%s\" keeps its shape."
@@ -85,12 +91,13 @@ def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK):
         print("%s: mask inverted on \"%s\" (%d/%d vertices masked)."
               % (TITLE, part["name"], masked, total))
 
-    if not _try("deform_balloon", amount=value):
+    if not _try("deform_balloon", amount=signed):
         print("  Balloon left out; \"%s\" keeps its shape, the mask stays."
               % part["name"])
         return False
-    print("%s: Balloon %d on \"%s\" (%d/%d vertices masked)."
-          % (TITLE, value, part["name"], masked, total))
+    print("%s: Balloon %d on \"%s\" (%d/%d vertices masked)%s."
+          % (TITLE, signed, part["name"], masked, total,
+             ", values inverted" if invert_value else ""))
 
     if clear_mask:
         if _try("mask_clear"):
@@ -114,13 +121,19 @@ def _inverted():
     return bool(_panel_value("invert", INVERT_MASK))
 
 
+def _values_inverted():
+    """State of the "Invert values" checkbox."""
+    return bool(_panel_value("values", INVERT_VALUE))
+
+
 def _from_panel():
-    balloon(_panel_value("balloon", BALLOON), CLEAR_MASK, _inverted())
+    balloon(_panel_value("balloon", BALLOON), CLEAR_MASK, _inverted(),
+            _values_inverted())
 
 
 def _button(value):
     """Callback of a preset button: apply that value as it is."""
-    return lambda: balloon(value, CLEAR_MASK, _inverted())
+    return lambda: balloon(value, CLEAR_MASK, _inverted(), _values_inverted())
 
 
 def _action_id(value):
@@ -140,7 +153,8 @@ def _declare_ui():
         PREFIX + ".balloon.run", "Balloon !", _from_panel, icon="move",
         help="Balloon the masked area of the active Part by the slider's "
              "amount (0 to 100), then clear its mask; tick \"Invert the mask\" "
-             "to work on the unpainted area instead")
+             "to work on the unpainted area instead, and \"Invert values\" to "
+             "deflate instead of inflate")
     panel = sf.ui.panel(PREFIX, TITLE)
 
     panel.label("Paint a mask on the Part, then press Balloon !")
@@ -148,6 +162,8 @@ def _declare_ui():
     panel.slider("balloon", "Balloon amount (0 to 100)", BALLOON,
                  0, 100, integer=True)
     panel.checkbox("invert", "Invert the mask before ballooning", INVERT_MASK)
+    panel.checkbox("values", "Invert values (deflate instead of inflate)",
+                   INVERT_VALUE)
     panel.button(PREFIX + ".balloon.run")
     panel.separator()
 
@@ -157,9 +173,10 @@ def _declare_ui():
         label = _label(value)
         sf.ui.action(
             aid, label, _button(value), icon="move",
-            help="Inflates the masked area of the active Part by this "
-                 "percentage, applied as it is; each press is one undo step, "
-                 "0 changes nothing, and the mask is cleared afterwards.")
+            help="Inflates (or deflates, with \"Invert values\") the masked "
+                 "area of the active Part by this percentage, applied as it "
+                 "is; each press is one undo step, 0 changes nothing, and the "
+                 "mask is cleared afterwards.")
         panel.button(aid)
 
     sf.ui.place(PREFIX + ".balloon.run", "top")
