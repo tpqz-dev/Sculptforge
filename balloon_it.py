@@ -47,13 +47,14 @@ def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK,
             invert_value=INVERT_VALUE):
     """Balloon the masked area of the active Part, then clear the mask.
 
-    A mask is required: the Part must carry a painted mask (Mask brush), and
-    the Balloon deformation is applied to that masked area. With invert_mask
-    the mask is inverted first, so the balloon works on everything that was
-    left unpainted. The amount runs from 0 (nothing) to 100 (full inflate);
-    0 changes nothing and leaves the mask in place. With invert_value the
-    amount is sent with the opposite sign, so the same 0…100 range deflates
-    instead of inflates. Each call is one undo step.
+    Without a mask the Balloon deformation is applied to the whole mesh, so
+    the script also works on an unmasked Part. When a mask exists it is the
+    area the balloon works on; with invert_mask the mask is inverted first, so
+    the balloon works on everything that was left unpainted. The amount runs
+    from 0 (nothing) to 100 (full inflate); 0 changes nothing and leaves the
+    mask in place. With invert_value the amount is sent with the opposite
+    sign, so the same 0…100 range deflates instead of inflates. Each call is
+    one undo step.
 
     Returns True when the Balloon was applied, False otherwise.
     """
@@ -64,42 +65,46 @@ def balloon(amount=BALLOON, clear_mask=CLEAR_MASK, invert_mask=INVERT_MASK,
 
     part = doc.parts[doc.active_part]
     masked, total = _mask_stats(doc.mask)
-    if masked == 0:
-        print("%s: no mask on the active Part \"%s\", nothing to balloon."
-              % (TITLE, part["name"]))
-        print("  Paint the area with the Mask brush, then press again.")
-        return False
 
     value = max(0, min(100, int(round(float(amount)))))
     if value == 0:
-        print("%s: Balloon 0 on \"%s\": nothing to change, the mask stays."
-              % (TITLE, part["name"]))
+        print("%s: Balloon 0 on \"%s\": nothing to change, %s."
+              % (TITLE, part["name"],
+                 "the mask stays" if masked else "the mesh stays"))
         return False
 
     signed = -value if invert_value else value
 
-    if invert_mask:
+    if masked == 0:
+        print("%s: no mask on \"%s\", the balloon applies to the whole mesh."
+              % (TITLE, part["name"]))
+    elif invert_mask:
         if not _try("mask_invert"):
             print("  The balloon is left out; \"%s\" keeps its shape."
                   % part["name"])
             return False
         masked, total = _mask_stats(sf.document().mask)
         if masked == 0:
-            print("%s: inverting the mask emptied it on \"%s\" (it covered "
-                  "the whole Part); nothing to balloon." % (TITLE, part["name"]))
-            return False
-        print("%s: mask inverted on \"%s\" (%d/%d vertices masked)."
-              % (TITLE, part["name"], masked, total))
+            print("%s: the mask covered the whole Part, so it is now empty; "
+                  "the balloon applies to the whole mesh." % TITLE)
+        else:
+            print("%s: mask inverted on \"%s\" (%d/%d vertices masked)."
+                  % (TITLE, part["name"], masked, total))
 
     if not _try("deform_balloon", amount=signed):
         print("  Balloon left out; \"%s\" keeps its shape, the mask stays."
               % part["name"])
         return False
-    print("%s: Balloon %d on \"%s\" (%d/%d vertices masked)%s."
-          % (TITLE, signed, part["name"], masked, total,
-             ", values inverted" if invert_value else ""))
+    if masked:
+        print("%s: Balloon %d on \"%s\" (%d/%d vertices masked)%s."
+              % (TITLE, signed, part["name"], masked, total,
+                 ", values inverted" if invert_value else ""))
+    else:
+        print("%s: Balloon %d on \"%s\" (whole mesh)%s."
+              % (TITLE, signed, part["name"],
+                 ", values inverted" if invert_value else ""))
 
-    if clear_mask:
+    if clear_mask and masked:
         if _try("mask_clear"):
             print("  Mask cleared on \"%s\"." % part["name"])
         else:
@@ -152,12 +157,13 @@ def _declare_ui():
     sf.ui.action(
         PREFIX + ".balloon.run", "Balloon !", _from_panel, icon="move",
         help="Balloon the masked area of the active Part by the slider's "
-             "amount (0 to 100), then clear its mask; tick \"Invert the mask\" "
-             "to work on the unpainted area instead, and \"Invert values\" to "
-             "deflate instead of inflate")
+             "amount (0 to 100), then clear its mask; with no mask the whole "
+             "mesh is ballooned. Tick \"Invert the mask\" to work on the "
+             "unpainted area instead, and \"Invert values\" to deflate instead "
+             "of inflate")
     panel = sf.ui.panel(PREFIX, TITLE)
 
-    panel.label("Paint a mask on the Part, then press Balloon !")
+    panel.label("Paint a mask (optional), then press Balloon !")
     panel.separator()
     panel.slider("balloon", "Balloon amount (0 to 100)", BALLOON,
                  0, 100, integer=True)
@@ -175,8 +181,9 @@ def _declare_ui():
             aid, label, _button(value), icon="move",
             help="Inflates (or deflates, with \"Invert values\") the masked "
                  "area of the active Part by this percentage, applied as it "
-                 "is; each press is one undo step, 0 changes nothing, and the "
-                 "mask is cleared afterwards.")
+                 "is; with no mask the whole mesh is ballooned. Each press is "
+                 "one undo step, 0 changes nothing, and the mask is cleared "
+                 "afterwards.")
         panel.button(aid)
 
     sf.ui.place(PREFIX + ".balloon.run", "top")
