@@ -26,7 +26,7 @@ FRAMERATE = 30
 # Timeline reading: how long one step stays on screen, in seconds.
 TIME_MIN = 0.1
 TIME_MAX = 1.0
-TIME_DEFAULT = 0.5
+TIME_DEFAULT = 0.2
 # sf.ui.timer's floor, in milliseconds.
 MIN_INTERVAL_MS = 10
 # ---------------------------------------------------------------------------
@@ -318,7 +318,7 @@ def _recording():
 _STEP_COUNT = re.compile(r"Timeline:\s*(\d+)\s+steps?\b")
 
 # The running timer, the step shown, the last step of the branch and whether
-# the video was started by "Read the Timeline". They are kept on the
+# the video was started by "Record the Timeline". They are kept on the
 # sculptforge module itself, so a re-run of this file (which starts a fresh
 # namespace) still finds the timer the previous version started and stops it
 # before starting its own.
@@ -480,11 +480,11 @@ def _declare_ui():
                  help="Open the folder where videos are saved")
     sf.ui.action("pyscreencaster.choose", "Choose save folder", _choose_folder, icon="box",
                  help="Choose the folder where videos are saved")
-    sf.ui.action("pyscreencaster.read.run", "Read the Timeline", _read_from_panel,
+    sf.ui.action("pyscreencaster.read.run", "Record the Timeline", _read_from_panel,
                  help="Start recording, then show the active branch from step 0 and "
                       "step forward every \"Time\" seconds, up to its last step. "
                       "The recording stops on the last step.")
-    sf.ui.action("pyscreencaster.read.stop", "Stop Reading", _stop_from_panel,
+    sf.ui.action("pyscreencaster.read.stop", "Stop Recording", _stop_from_panel,
                  help="Stop the Timeline reader and the recording it runs with.")
 
     panel = sf.ui.panel("pyscreencaster", "Py screen cast")
@@ -497,12 +497,12 @@ def _declare_ui():
     panel.button("pyscreencaster.record", label="Record")
     panel.button("pyscreencaster.stop", label="Stop")
     panel.separator()
-    panel.label("Read the Timeline while recording")
+    panel.label("Record the Timeline while recording")
     panel.slider("time", "Time between two steps (0.1 to 1 second)",
                  TIME_DEFAULT, TIME_MIN, TIME_MAX,
                  help="How long each step stays on screen, in seconds.")
-    panel.button("pyscreencaster.read.run", label="Read the Timeline")
-    panel.button("pyscreencaster.read.stop", label="Stop Reading")
+    panel.button("pyscreencaster.read.run", label="Record the Timeline")
+    panel.button("pyscreencaster.read.stop", label="Stop Recording")
     panel.separator()
     panel.label("Edit FRAMERATE at the top of the script.")
 
@@ -513,7 +513,7 @@ def _declare_ui():
 
 if hasattr(sf, "ui"):
     _declare_ui()
-    print("Py screen cast: 'Record', 'Stop', 'Read the Timeline', 'Stop Reading',")
+    print("Py screen cast: 'Record', 'Stop', 'Record the Timeline', 'Stop Recording',")
     print("  'Choose save folder' and 'Go to save Folder' added.")
 else:
     print("Py screen cast: sf.ui missing; call _start_recording() / _stop_recording() / "
